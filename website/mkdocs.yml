@@ -4,7 +4,7 @@
 #   python website/generate.py && mkdocs serve -f website/mkdocs.yml
 site_name: GitHub Actions Catalog
 site_description: GitHub Actions ranked by how many repositories use them, with runtime and maintenance status. Updated every week.
-site_url: https://shenxianpeng.github.io/github-actions-catalog/
+site_url: https://shenxianpeng.dev/github-actions-catalog/
 repo_url: https://github.com/shenxianpeng/github-actions-catalog
 repo_name: shenxianpeng/github-actions-catalog
 edit_uri: ""
@@ -19,7 +19,7 @@ theme:
   footer_links:
     - title: Catalog
       links:
-        - {text: Categories, link: "#categories"}
+        - {text: Categories, link: "./#categories"}
         - {text: All actions, link: all/}
         - {text: Still on Node 20, link: old-node/}
         - {text: Archived, still in use, link: archived/}
