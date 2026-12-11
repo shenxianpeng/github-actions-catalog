@@ -432,7 +432,7 @@ def all_table(actions: list[dict], categories: dict) -> list[str]:
 
 def avatar(name: str) -> str:
     owner = html.escape(name.split("/")[0])
-    return f'<img class="catalog-avatar" src="https://avatars.githubusercontent.com/{owner}?size=40" alt="" width="20" height="20" loading="lazy">'
+    return f'<img class="catalog-avatar" src="https://github.com/{owner}.png?size=40" alt="" width="20" height="20" loading="lazy">'
 
 
 def home_grid(actions: list[dict], categories: dict, by_category: dict) -> str:
