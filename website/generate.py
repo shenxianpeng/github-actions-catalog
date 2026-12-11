@@ -7,6 +7,7 @@ into ``website/docs/``, next to the files from ``website/static/``:
 - ``actions/<owner>/<repo>.md``: one page per action, with a usage snippet;
 - ``categories/<key>.md``: one table per category;
 - ``all.md``: every action in one table, with filters (``static/js/catalog.js``);
+- ``badge/<owner>/<repo>.svg`` and ``.json``: rank badges for READMEs;
 - ``old-node.md`` and ``archived.md``: widely used actions that need attention;
 - the home page.
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import html
+import json
 import re
 import shutil
 from datetime import datetime, timezone
@@ -30,6 +32,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = Path(__file__).resolve().parent / "docs"
 STATIC = Path(__file__).resolve().parent / "static"
 REPO = "https://github.com/shenxianpeng/github-actions-catalog"
+SITE_URL = "https://shenxianpeng.dev/github-actions-catalog/"
+BADGE_LABEL = "Actions Catalog"
+BADGE_COLOR = "0f766e"
 NODE20_URL = "https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions"
 METADATA_URL = "https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax"
 ECOSYSTEMS_URL = "https://packages.ecosyste.ms/registries/github%20actions/packages"
@@ -132,6 +137,90 @@ def load():
     return categories, actions, data_date
 
 
+# Verdana advances at 11px, as shields.io measures badges. Characters not listed
+# count as 7px; textLength in the SVG keeps the drawing exact anyway.
+# Same drawing as mkdocs-catalog's badges.
+_WIDTHS = {
+    **dict.fromkeys("ijl|.,:;'!", 3.1), **dict.fromkeys("frt()[]", 4.4), " ": 3.9, "-": 5.0,
+    **dict.fromkeys("abcdeghknopqsuvxyz", 6.6), "m": 10.7, "w": 9.0,
+    **dict.fromkeys("0123456789", 7.0), "#": 9.0, "&": 7.9, "·": 4.0,
+    **dict.fromkeys("ABCDEFGHKNOPRSUVXYZ", 7.8), "I": 4.6, "J": 5.0, "L": 6.1, "M": 9.3, "Q": 8.7, "T": 6.8, "W": 10.9,
+}
+
+
+def _text_width(value: str) -> float:
+    return sum(_WIDTHS.get(ch, 7.0) for ch in value)
+
+
+def badge_svg(label: str, message: str, color: str = "#" + BADGE_COLOR) -> str:
+    """A flat shields-style badge."""
+    lw, mw = round(_text_width(label)) + 12, round(_text_width(message)) + 12
+    width = lw + mw
+    label_e, message_e = html.escape(label), html.escape(message)
+
+    def run(x: float, value: str, text_width: int) -> str:
+        return (
+            f'<text x="{x * 10:.0f}" y="150" fill="#010101" fill-opacity=".3" transform="scale(.1)" '
+            f'textLength="{text_width * 10}">{value}</text>'
+            f'<text x="{x * 10:.0f}" y="140" transform="scale(.1)" fill="#fff" textLength="{text_width * 10}">{value}</text>'
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20" role="img" '
+        f'aria-label="{label_e}: {message_e}"><title>{label_e}: {message_e}</title>'
+        '<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
+        '<stop offset="1" stop-opacity=".1"/></linearGradient>'
+        f'<clipPath id="r"><rect width="{width}" height="20" rx="3" fill="#fff"/></clipPath>'
+        f'<g clip-path="url(#r)"><rect width="{lw}" height="20" fill="#555"/>'
+        f'<rect x="{lw}" width="{mw}" height="20" fill="{color}"/>'
+        f'<rect width="{width}" height="20" fill="url(#s)"/></g>'
+        '<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" '
+        'text-rendering="geometricPrecision" font-size="110">'
+        f"{run(lw / 2, label_e, lw - 12)}{run(lw + mw / 2, message_e, mw - 12)}</g></svg>\n"
+    )
+
+
+def badge_message(a: dict, categories: dict) -> str:
+    c = categories[a["category"]]
+    return f"#{a['category_rank']} in {c.get('short', c['title'])}"
+
+
+def badge_section(a: dict, categories: dict, up: str) -> list[str]:
+    image = f"{SITE_URL}badge/{a['slug']}.svg"
+    page = f"{SITE_URL}actions/{a['slug']}/"
+    alt = f"{BADGE_LABEL} {badge_message(a, categories)}"
+    return [
+        "## Badge",
+        "",
+        f"Show where {a['name']} ranks in the catalog. The badge updates every week.",
+        "",
+        f'<p class="catalog-badge"><img src="{up}badge/{a["slug"]}.svg" alt="{html.escape(alt)}"></p>',
+        "",
+        "Markdown:",
+        "",
+        "```markdown",
+        f"[![{alt}]({image})]({page})",
+        "```",
+        "",
+        "HTML:",
+        "",
+        "```html",
+        f'<a href="{page}"><img src="{image}" alt="{html.escape(alt)}"></a>',
+        "```",
+        "",
+    ]
+
+
+def write_badges(actions: list[dict], categories: dict) -> None:
+    for a in actions:
+        message = badge_message(a, categories)
+        write(f"badge/{a['slug']}.svg", badge_svg(BADGE_LABEL, message))
+        write(
+            f"badge/{a['slug']}.json",
+            json.dumps({"schemaVersion": 1, "label": BADGE_LABEL, "message": message, "color": BADGE_COLOR}) + "\n",
+        )
+
+
 def ref(a: dict) -> str:
     """The ref to put after @: the major version of the latest release, or the default branch."""
     match = re.match(r"^(v?\d+)(\.\d+)*$", a["release"])
@@ -168,7 +257,7 @@ def action_page(a: dict, categories: dict, alternatives: list[dict], data_date: 
         "",
         description,
         "",
-        " ".join(status_badges(a) + [f"in [{category}]({up}categories/{a['category']}.md)"]),
+        " ".join(status_badges(a) + [f"**#{a['category_rank']}** in [{category}]({up}categories/{a['category']}.md)"]),
         "",
     ]
     if a["archived"]:
@@ -237,6 +326,8 @@ def action_page(a: dict, categories: dict, alternatives: list[dict], data_date: 
         f"use the action, from [ecosyste.ms]({ECOSYSTEMS_URL}); GitHub's own numbers are higher.",
         "",
     ]
+
+    page += badge_section(a, categories, up)
 
     if alternatives:
         page += [
@@ -348,6 +439,10 @@ def main() -> None:
     shutil.copytree(STATIC, DOCS)
 
     by_category = {key: [a for a in actions if a["category"] == key] for key in categories}
+    for items in by_category.values():
+        for n, a in enumerate(items, 1):
+            a["category_rank"] = n
+    write_badges(actions, categories)
     for a in actions:
         depth = a["slug"].count("/") + 1
         alternatives = [b for b in by_category[a["category"]] if b is not a and b["ok"]][:MAX_ALTERNATIVES]

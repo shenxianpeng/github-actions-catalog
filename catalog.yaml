@@ -6,61 +6,75 @@
 categories:
 - key: setup
   title: Setup & toolchains
+  short: Setup  # for badges
   icon: wrench
   words: [setup-, "setup ", install, toolchain, sdk, "version of", msvc, rustup, jdk, java, python, node.js, golang, ruby, dotnet, flutter, gradle, maven, bun, deno, pnpm, conda, mamba, astral-sh/setup-uv]
 - key: ai
   title: AI & LLMs
+  short: AI  # for badges
   icon: sparkles
   words: [" ai ", " ai-", "ai ", llm, gpt, openai, claude, anthropic, copilot, gemini, chatgpt]
 - key: security
   title: Security & supply chain
+  short: Security  # for badges
   icon: shield-check
   owners: [ossf, aquasecurity, anchore, snyk, github/codeql-action, step-security, sigstore, trufflesecurity, gitleaks, bridgecrewio]
   words: [security, codeql, vulnerab, trivy, snyk, secret, sbom, cosign, sigstore, attest, harden, scorecard, gitleaks, dependency-review, sast, cve, provenance]
 - key: lint
   title: Linting & formatting
+  short: Linting  # for badges
   icon: circle-check
   words: [lint, format, prettier, eslint, clang, spell, typo, shellcheck, hadolint, super-linter, reviewdog, sonar, code quality, markdown-link, pre-commit, commit message, conventional]
 - key: testing
   title: Testing & coverage
+  short: Testing  # for badges
   icon: flask-conical
   words: [test, coverage, codecov, coveralls, junit, pytest, jest, cypress, playwright, benchmark, report]
 - key: containers
   title: Docker & Kubernetes
+  short: Docker  # for badges
   icon: container
   owners: [docker, redhat-actions]
   words: [docker, container, buildx, qemu, image, registry, kubernetes, k8s, helm, kubectl, kind, minikube, ghcr]
 - key: cloud
   title: Cloud & deployment
+  short: Deployment  # for badges
   icon: cloud-upload
   owners: [aws-actions, azure, google-github-actions, hashicorp, cloudflare, vercel, pulumi, digitalocean, superfly]
   words: [aws, azure, gcp, google-github-actions, google cloud, deploy, terraform, vercel, netlify, cloudflare, heroku, firebase, ssh, ftp, rsync, s3, lambda, fly.io, pulumi, ansible, digitalocean]
 - key: release
   title: Releases & publishing
+  short: Releases  # for badges
   icon: package
   words: [release, publish, changelog, semantic, version, bump, tag, npm, pypi, upload-release, crates, goreleaser]
 - key: docs
   title: Docs & GitHub Pages
+  short: Docs & Pages  # for badges
   icon: book-open
   words: [pages, documentation, docs, mkdocs, hugo, jekyll, sphinx, doxygen, readme]
 - key: prs-issues
   title: Pull requests & issues
+  short: PRs & issues  # for badges
   icon: git-pull-request
   words: [pull request, pull-request, " pr ", " pr", issue, label, comment, stale, assign, review, merge, approve, triage, project board, milestone, welcome, greet]
 - key: cache-artifacts
   title: Caching & artifacts
+  short: Caching  # for badges
   icon: archive
   words: [cache, artifact, upload, download]
 - key: notify
   title: Notifications & chat
+  short: Notifications  # for badges
   icon: bell
   words: [slack, discord, telegram, notify, notification, email, mail, teams, mattermost, webhook, irc]
 - key: git
   title: Git & repository
+  short: Git  # for badges
   icon: git-branch
   words: [checkout, git, commit, push, branch, sync, mirror, repository, repo, file, diff, changed]
 - key: workflow
   title: Workflow utilities
+  short: Utilities  # for badges
   icon: workflow
   words: []
 
