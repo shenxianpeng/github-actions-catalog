@@ -1,6 +1,7 @@
-/* The accent of this site; css/leaderboard.css holds the shared look. */
+/* mkdocs.yml sets the light accent; this one keeps links and highlights
+   readable on the dark palette. */
 [data-theme="dark"] {
-    --sumi-accent: #2dd4bf;
+    --sumi-accent: #3ec6b4;
 }
 
 /* All actions page: filter bar and sortable headers (js/catalog.js). */
@@ -21,10 +22,9 @@
 .catalog-all td small { color: var(--sumi-fg-2); }
 .catalog-all .catalog-inactive { color: var(--sumi-fg-3); font-style: italic; }
 .catalog-all td:nth-child(n+4) { white-space: nowrap; }
-.catalog-all .catalog-rank { width: 3em; color: #4b5360; font-weight: 700; font-variant-numeric: tabular-nums; }
-.catalog-all tr[data-rank="0"] .catalog-rank { color: var(--lb-gold); }
-.catalog-all tr[data-rank="1"] .catalog-rank { color: var(--lb-silver); }
-.catalog-all tr[data-rank="2"] .catalog-rank { color: var(--lb-bronze); }
+.catalog-all .catalog-rank { width: 3em; color: var(--sumi-fg-3); font-variant-numeric: tabular-nums; }
+.catalog-avatar { display: inline-block; vertical-align: -4px; margin-right: 8px; border-radius: 4px; }
+.catalog-summary td:first-child { width: 3em; color: var(--sumi-fg-3); font-variant-numeric: tabular-nums; }
 .catalog-all .catalog-warn { color: var(--sumi-warning, #b45309); }
 
 /* Action pages: the facts table needs no header row. */
