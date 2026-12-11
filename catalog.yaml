@@ -1,0 +1,87 @@
+# Categories, in the order the site shows them. An action goes into the first
+# category whose words match its name, description or topics (see
+# scripts/build_data.py). `overrides` pins an action to a category by name;
+# `ignore` keeps an action out of the catalog.
+
+categories:
+- key: setup
+  title: Setup & toolchains
+  icon: wrench
+  words: [setup-, "setup ", install, toolchain, sdk, "version of", msvc, rustup, jdk, java, python, node.js, golang, ruby, dotnet, flutter, gradle, maven, bun, deno, pnpm, conda, mamba, astral-sh/setup-uv]
+- key: ai
+  title: AI & LLMs
+  icon: sparkles
+  words: [" ai ", " ai-", "ai ", llm, gpt, openai, claude, anthropic, copilot, gemini, chatgpt]
+- key: security
+  title: Security & supply chain
+  icon: shield-check
+  owners: [ossf, aquasecurity, anchore, snyk, github/codeql-action, step-security, sigstore, trufflesecurity, gitleaks, bridgecrewio]
+  words: [security, codeql, vulnerab, trivy, snyk, secret, sbom, cosign, sigstore, attest, harden, scorecard, gitleaks, dependency-review, sast, cve, provenance]
+- key: lint
+  title: Linting & formatting
+  icon: circle-check
+  words: [lint, format, prettier, eslint, clang, spell, typo, shellcheck, hadolint, super-linter, reviewdog, sonar, code quality, markdown-link, pre-commit, commit message, conventional]
+- key: testing
+  title: Testing & coverage
+  icon: flask-conical
+  words: [test, coverage, codecov, coveralls, junit, pytest, jest, cypress, playwright, benchmark, report]
+- key: containers
+  title: Docker & Kubernetes
+  icon: container
+  owners: [docker, redhat-actions]
+  words: [docker, container, buildx, qemu, image, registry, kubernetes, k8s, helm, kubectl, kind, minikube, ghcr]
+- key: cloud
+  title: Cloud & deployment
+  icon: cloud-upload
+  owners: [aws-actions, azure, google-github-actions, hashicorp, cloudflare, vercel, pulumi, digitalocean, superfly]
+  words: [aws, azure, gcp, google-github-actions, google cloud, deploy, terraform, vercel, netlify, cloudflare, heroku, firebase, ssh, ftp, rsync, s3, lambda, fly.io, pulumi, ansible, digitalocean]
+- key: release
+  title: Releases & publishing
+  icon: package
+  words: [release, publish, changelog, semantic, version, bump, tag, npm, pypi, upload-release, crates, goreleaser]
+- key: docs
+  title: Docs & GitHub Pages
+  icon: book-open
+  words: [pages, documentation, docs, mkdocs, hugo, jekyll, sphinx, doxygen, readme]
+- key: prs-issues
+  title: Pull requests & issues
+  icon: git-pull-request
+  words: [pull request, pull-request, " pr ", " pr", issue, label, comment, stale, assign, review, merge, approve, triage, project board, milestone, welcome, greet]
+- key: cache-artifacts
+  title: Caching & artifacts
+  icon: archive
+  words: [cache, artifact, upload, download]
+- key: notify
+  title: Notifications & chat
+  icon: bell
+  words: [slack, discord, telegram, notify, notification, email, mail, teams, mattermost, webhook, irc]
+- key: git
+  title: Git & repository
+  icon: git-branch
+  words: [checkout, git, commit, push, branch, sync, mirror, repository, repo, file, diff, changed]
+- key: workflow
+  title: Workflow utilities
+  icon: workflow
+  words: []
+
+# The runtime an action declares in action.yml (runs.using).
+# GitHub removed Node 20 from its runners on 2026-09-23; JavaScript actions
+# now run on Node 24 whatever they declare.
+old_node: [node12, node16, node20]
+
+overrides:
+  actions/checkout: git
+  google-github-actions/auth: cloud
+  actions/deploy-pages: docs
+  JamesIves/github-pages-deploy-action: docs
+  dependabot/fetch-metadata: prs-issues
+  lee-dohm/no-response: prs-issues
+  coverallsapp/github-action: testing
+  cypress-io/github-action: testing
+  tauri-apps/tauri-action: release
+  education/autograding: testing
+  skills/action-update-step: workflow
+  actions/github-script: workflow
+  golangci/golangci-lint-action: lint
+
+ignore: []

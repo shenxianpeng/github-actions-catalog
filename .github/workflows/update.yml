@@ -1,0 +1,58 @@
+# Refreshes the catalog data every week: fetches usage and metadata for every
+# GitHub Action used by about 100 or more public repositories from
+# ecosyste.ms, writes history/<date>_actions.csv and pushes it to main.
+# website.yml then rebuilds the site.
+name: update
+
+on:
+  schedule:
+    - cron: "0 6 * * 5" # Every Friday at 6am UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only fetch and build the data; don't commit"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml
+      - name: Fetch from ecosyste.ms
+        run: python scripts/fetch.py --min-dependents 100 --max-pages 60
+      - name: Build this week's CSV
+        run: python scripts/build_data.py
+      - name: Check the result
+        # Stops the update if the API returned much less than last week.
+        run: |
+          new=$(ls history/*_actions.csv | sort | tail -n 1)
+          old=$(ls history/*_actions.csv | sort | tail -n 2 | head -n 1)
+          n_new=$(($(wc -l < "$new") - 1)); n_old=$(($(wc -l < "$old") - 1))
+          echo "Actions: $n_old last time, $n_new now"
+          if [ "$n_new" -lt 500 ] || [ "$n_new" -lt $((n_old * 8 / 10)) ]; then
+            echo "::error::Only $n_new actions (was $n_old), not committing"
+            exit 1
+          fi
+      - name: Commit and push
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history/
+          git diff --cached --quiet && exit 0
+          git commit -m "Update catalog data $(date -u +%Y-%m-%d)"
+          git pull --rebase origin main
+          git push origin HEAD:main
