@@ -435,26 +435,39 @@ def avatar(name: str) -> str:
     return f'<img class="catalog-avatar" src="https://avatars.githubusercontent.com/{owner}?size=40" alt="" width="20" height="20" loading="lazy">'
 
 
-def home_table(actions: list[dict], categories: dict) -> str:
-    rows = []
-    for n, a in enumerate(actions, 1):
+def home_grid(actions: list[dict], categories: dict, by_category: dict) -> str:
+    """The home page list: tiles in ranking order, filtered and sorted by js/grid.js."""
+    tabs = ['<li><a href="all/" data-category="">All</a></li>'] + [
+        f'<li><a href="categories/{key}/" data-category="{key}">{html.escape(c["title"])} <small>{len(by_category[key])}</small></a></li>'
+        for key, c in sorted(categories.items(), key=lambda kc: -len(by_category[kc[0]]))
+        if by_category[key]
+    ]
+    tiles = []
+    for a in actions:
+        owner, _, repo = a["name"].partition("/")
         description = shorten(a["description"]).replace("\\", "")
-        rows.append(
-            "<tr>"
-            f'<td class="catalog-rank">{n}</td>'
-            f'<td>{avatar(a["name"])}<a href="actions/{a["slug"]}/">{html.escape(a["name"])}</a>'
-            + (f"<br><small>{description}</small>" if description else "")
-            + "</td>"
-            f'<td><a href="categories/{a["category"]}/">{html.escape(categories[a["category"]]["title"])}</a></td>'
-            f'<td>{short_number(a["dependents"])}</td>'
-            f'<td>{short_number(a["stars"]) if a["stars"] else ""}</td>'
-            f'<td{"" if a["ok"] else " class=catalog-warn"}>{status_cell(a)}</td>'
-            "</tr>"
+        flag = "archived" if a["archived"] else a["runtime"] if a["kind"] == "old-node" else ""
+        tiles.append(
+            f'<a href="actions/{a["slug"]}/" data-rank="{a["rank"]}" data-category="{a["category"]}" '
+            f'data-used="{a["dependents"]}" data-stars="{a["stars"]}" data-name="{html.escape(a["name"].lower())}" '
+            f'data-q="{html.escape(a["name"] + " " + description)}">'
+            f'<span class="catalog-tile-head"><i>{a["rank"]}</i><b>{html.escape(repo)}</b>'
+            f'<span class="catalog-tile-n" title="{a["dependents"]:,} repositories use it">{short_number(a["dependents"])} repos</span></span>'
+            f'<span class="catalog-tile-desc">{description}</span>'
+            f'<span class="catalog-tile-by">{avatar(a["name"])}{html.escape(owner)}'
+            + (f'<span class="catalog-tile-flag">{flag}</span>' if flag else "")
+            + "</span></a>"
         )
     return (
-        '<div class="sumi-table sumi-table--striped sumi-table--compact sumi-table--wide catalog-all catalog-home">'
-        "<table><thead><tr><th>#</th><th>Action</th><th>Category</th><th>Used by</th><th>Stars</th><th>Status</th></tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        f'<div class="catalog-browse" data-first="120" data-noun="actions">'
+        '<div class="catalog-search">'
+        f'<input type="search" placeholder="Search {len(actions):,} actions…" aria-label="Search actions">'
+        '<select aria-label="Sort"><option value="used">Most used</option><option value="stars">Most stars</option>'
+        '<option value="name">Name</option></select></div>'
+        f'<ul class="catalog-tabs">{"".join(tabs)}</ul>'
+        '<p class="catalog-bar"><span class="catalog-shown"></span></p>'
+        f'<div class="catalog-grid">{"".join(tiles)}</div>'
+        f'<button class="catalog-more" type="button" hidden>Show all {len(actions):,}</button></div>'
     )
 
 def write(name: str, content: str) -> None:
@@ -599,9 +612,6 @@ def main() -> None:
         ),
     )
 
-    links = " · ".join(
-        f"[{c['title']}](categories/{key}.md) ({len(by_category[key])})" for key, c in categories.items() if by_category[key]
-    )
     page = [
         "---",
         "title: GitHub Actions Catalog",
@@ -610,28 +620,24 @@ def main() -> None:
         "hide: [actions, toc]",
         "---",
         "",
-        "# Most used GitHub Actions",
+        "# GitHub Actions",
         "",
-        f"This is a list of {total:,} GitHub Actions, ranked by how many public repositories use them in their workflows. "
-        f"The data is from {data_date}, from [ecosyste.ms]({ECOSYSTEMS_URL}), and is refreshed every Friday. "
-        f"The raw data is a [CSV file]({REPO}/tree/main/history) and the code is on [GitHub]({REPO}).",
+        f"{total:,} actions, ranked by how many public repositories use them. Updated every week, "
+        f"last on {data_date}.",
         "",
-        "```text",
-        "actions.sort(by: public repositories using it)",
-        "       .filter(used_by >= ~100)",
-        "       .mark(archived, no commit in a year, node20 or older in action.yml)",
-        "```",
+        home_grid(actions, categories, by_category),
         "",
-        f"**Categories:** {links}",
+        "## Needs attention",
         "",
-        f"**Needs attention:** [{len(old):,} still declare Node 20 or older](old-node.md) "
-        f"(GitHub removed Node 20 on 2026-09-23) · [{len(archived):,} are archived but still used](archived.md)",
+        f"- [{len(old):,} actions still declare Node 20 or older](old-node.md). GitHub removed Node 20 from its runners on 2026-09-23.",
+        f"- [{len(archived):,} actions are archived](archived.md) but still used.",
         "",
-        "## Top 100",
+        "## How the list is made",
         "",
-        home_table(actions[:100], categories),
-        "",
-        f"[All {total:,} actions](all.md), with filters by category, runtime and status.",
+        f"Usage is the number of public repositories whose workflows use the action, from [ecosyste.ms]({ECOSYSTEMS_URL}). "
+        "Actions used by fewer than about 100 are left out. An action is *maintained* when its repository is not archived, "
+        "had a commit in the last year, and its `action.yml` declares a Node runtime GitHub still runs. "
+        f"The data is a [CSV file]({REPO}/tree/main/history) per week, and the code is on [GitHub]({REPO}).",
         "",
         "Not affiliated with GitHub. Wrong category? Fix it in "
         f"[catalog.yaml]({REPO}/blob/main/catalog.yaml) or [open an issue]({REPO}/issues/new).",

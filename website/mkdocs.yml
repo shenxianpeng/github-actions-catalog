@@ -56,9 +56,11 @@ not_in_nav: |
 
 extra_css:
   - css/extra.css
+  - css/grid.css
 
 extra_javascript:
   - js/catalog.js
+  - js/grid.js
 
 # Keeps the generated action pages (actions/) out of the sidebar.
 hooks:

@@ -36,6 +36,3 @@
 
 /* Action pages: the README badge preview. */
 .catalog-badge img { display: block; height: 20px; }
-
-/* Home page: one readable column, the ranking under a short introduction. */
-.catalog-home td:nth-child(n+3) { white-space: nowrap; }
