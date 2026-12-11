@@ -1,7 +1,6 @@
-/* mkdocs.yml sets the light accent; this one keeps links and highlights
-   readable on the dark palette. */
+/* The accent of this site; css/leaderboard.css holds the shared look. */
 [data-theme="dark"] {
-    --sumi-accent: #3ec6b4;
+    --sumi-accent: #2dd4bf;
 }
 
 /* All actions page: filter bar and sortable headers (js/catalog.js). */
@@ -21,7 +20,11 @@
 .catalog-all th[aria-sort="ascending"] button::after { content: " ↑"; }
 .catalog-all td small { color: var(--sumi-fg-2); }
 .catalog-all .catalog-inactive { color: var(--sumi-fg-3); font-style: italic; }
-.catalog-all td:nth-child(n+3) { white-space: nowrap; }
+.catalog-all td:nth-child(n+4) { white-space: nowrap; }
+.catalog-all .catalog-rank { width: 3em; color: #4b5360; font-weight: 700; font-variant-numeric: tabular-nums; }
+.catalog-all tr[data-rank="0"] .catalog-rank { color: var(--lb-gold); }
+.catalog-all tr[data-rank="1"] .catalog-rank { color: var(--lb-silver); }
+.catalog-all tr[data-rank="2"] .catalog-rank { color: var(--lb-bronze); }
 .catalog-all .catalog-warn { color: var(--sumi-warning, #b45309); }
 
 /* Action pages: the facts table needs no header row. */
@@ -29,26 +32,7 @@
 .catalog-facts td:first-child { width: 11em; color: var(--sumi-fg-2); }
 
 /* Category tables: keep numbers and dates on one line. */
-.catalog-summary td:nth-child(n+3) { white-space: nowrap; }
-
-/* Home page: the sections use the full page width, like the hero above them. */
-.catalog-wide .sumi-land-md { max-width: none; }
-.catalog-wide .sumi-prose ul.sumi-cards { margin: 0; }
-@media (max-width: 920px) {
-    .catalog-wide .sumi-prose ul.sumi-cards { --cols: 2 !important; }
-}
-/* Category cards: icon beside the name, so 14 cards fit in five short rows. */
-.catalog-wide .sumi-cards > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 16px 18px; }
-.catalog-wide .sumi-cards > li > p:first-child { display: contents; }
-.catalog-wide .sumi-cards .sumi-icon-inline { grid-row: span 2; margin: 0; }
-.catalog-wide .sumi-cards > li > p:first-child > svg:first-child + a { margin: 0; }
-.catalog-top table td:first-child, .catalog-top table th:first-child { width: 2.5em; color: var(--sumi-fg-3); font-variant-numeric: tabular-nums; }
-.catalog-top table td:nth-child(n+4) { white-space: nowrap; }
-@media (max-width: 600px) {
-    .catalog-wide .sumi-prose ul.sumi-cards { --cols: 1 !important; gap: 8px; }
-    .catalog-wide .sumi-cards > li { padding: 10px 14px; }
-    .catalog-wide .sumi-cards .sumi-icon-inline { width: 22px; height: 22px; }
-}
+.catalog-summary td:nth-child(n+4) { white-space: nowrap; }
 
 /* Action pages: the README badge preview. */
 .catalog-badge img { display: block; height: 20px; }

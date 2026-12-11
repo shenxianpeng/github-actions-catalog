@@ -257,7 +257,14 @@ def action_page(a: dict, categories: dict, alternatives: list[dict], data_date: 
         "",
         description,
         "",
-        " ".join(status_badges(a) + [f"**#{a['category_rank']}** in [{category}]({up}categories/{a['category']}.md)"]),
+        " ".join(status_badges(a)),
+        "",
+        '<div class="lb-facts">'
+        f'<div><b>#{a["rank"]}</b><span>of {a["total"]:,} actions</span></div>'
+        f'<div><b>#{a["category_rank"]}</b><span>in <a href="{up}categories/{a["category"]}/">{html.escape(category)}</a></span></div>'
+        f'<div><b>{short_number(a["dependents"])}</b><span>repositories use it</span></div>'
+        + (f'<div><b>{short_number(a["stars"])}</b><span>GitHub stars</span></div>' if a["stars"] else "")
+        + "</div>",
         "",
     ]
     if a["archived"]:
@@ -366,17 +373,18 @@ def status_cell(a: dict) -> str:
 
 
 def summary_table(items: list[dict], prefix: str) -> list[str]:
-    rows = ["| Action | Description | Used by | Stars | Runtime | Last commit | Status |", "| --- | --- | --- | --- | --- | --- | --- |"]
-    for a in items:
+    rows = ["| # | Action | Description | Used by | Stars | Runtime | Last commit | Status |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    top = items[0]["dependents"] if items else 1
+    for n, a in enumerate(items, 1):
         last = f"{a['pushed']:%Y-%m-%d}" if a["pushed"] else ""
         if a["pushed"] and not a["active"]:
             last = f"*{last}*"
         rows.append(
-            f"| [{cell(a['name'])}]({prefix}actions/{a['slug']}.md) | {cell(shorten(a['description']))} "
-            f"| {short_number(a['dependents'])} | {short_number(a['stars']) if a['stars'] else ''} "
+            f"| {n} | [{cell(a['name'])}]({prefix}actions/{a['slug']}.md) | {cell(shorten(a['description']))} "
+            f"| {short_number(a['dependents'])}{usage_bar(a['dependents'], top)} | {short_number(a['stars']) if a['stars'] else ''} "
             f"| {a['runtime']} | {last} | {status_cell(a)} |"
         )
-    return rows + ["{.striped .compact .wide .catalog-summary}"]
+    return rows + ["{.compact .wide .catalog-summary .lb-ranked}"]
 
 
 def all_table(actions: list[dict], categories: dict) -> list[str]:
@@ -393,7 +401,7 @@ def all_table(actions: list[dict], categories: dict) -> list[str]:
     )
     head = (
         "<thead><tr>"
-        '<th data-sort="text">Action</th><th data-sort="text">Category</th>'
+        '<th data-sort="number">#</th><th data-sort="text">Action</th><th data-sort="text">Category</th>'
         '<th data-sort="number">Used by</th><th data-sort="number">Stars</th>'
         '<th data-sort="text">Runtime</th><th data-sort="number">Last commit</th><th data-sort="text">Status</th>'
         "</tr></thead>"
@@ -406,6 +414,7 @@ def all_table(actions: list[dict], categories: dict) -> list[str]:
         title = html.escape(categories[a["category"]]["title"])
         rows.append(
             f'<tr data-rank="{index}" data-category="{a["category"]}" data-runtime="{a["kind"]}" data-ok="{int(a["ok"])}">'
+            f'<td class="catalog-rank" data-value="{-index}">{index + 1}</td>'
             f'<td data-value="{name.lower()}"><a href="../actions/{a["slug"]}/">{name}</a>'
             + (f"<br><small>{description}</small>" if description else "")
             + "</td>"
@@ -420,10 +429,49 @@ def all_table(actions: list[dict], categories: dict) -> list[str]:
             "</tr>"
         )
     table = (
-        '<div class="sumi-table sumi-table--striped sumi-table--compact sumi-table--wide catalog-all">'
+        '<div class="sumi-table sumi-table--compact sumi-table--wide catalog-all">'
         f"<table>{head}<tbody>{''.join(rows)}</tbody></table></div>"
     )
     return [controls, "", table]
+
+
+def usage_bar(value: int, top: int) -> str:
+    """A small bar after a usage number, relative to the first row of its table."""
+    return f' <span class="lb-bar" style="--w: {100 * value / max(top, 1):.0f}%"></span>'
+
+
+def avatar_url(name: str) -> str:
+    return f"https://avatars.githubusercontent.com/{name.split('/')[0]}?size=96"
+
+
+def status_of(a: dict) -> tuple[str, str]:
+    """The status dot of a ranking row: its colour and its words."""
+    if a["archived"]:
+        return "bad", "Archived"
+    if a["kind"] == "old-node":
+        return "warn", f"On {a['runtime']}"
+    if a["pushed"] and not a["active"]:
+        return "warn", "Inactive"
+    return "ok", "Maintained"
+
+
+def home_row(rank: int, a: dict, categories: dict, top: int) -> dict:
+    owner, _, repo = a["name"].partition("/")
+    status, status_text = status_of(a)
+    return {
+        "rank": rank,
+        "owner": owner,
+        "repo": repo,
+        "link": f"actions/{a['slug']}.md",
+        "avatar": avatar_url(a["name"]),
+        "text": html.unescape(shorten(a["description"]).replace("\\", "")),
+        "value": short_number(a["dependents"]),
+        "bar": round(100 * a["dependents"] / top, 1),
+        "category": categories[a["category"]]["title"],
+        "category_link": f"categories/{a['category']}.md",
+        "status": status,
+        "status_text": status_text,
+    }
 
 
 def write(name: str, content: str) -> None:
@@ -438,6 +486,8 @@ def main() -> None:
         shutil.rmtree(DOCS)
     shutil.copytree(STATIC, DOCS)
 
+    for n, a in enumerate(actions, 1):
+        a["rank"], a["total"] = n, len(actions)
     by_category = {key: [a for a in actions if a["category"] == key] for key in categories}
     for items in by_category.values():
         for n, a in enumerate(items, 1):
@@ -501,10 +551,10 @@ def main() -> None:
 
     users = sum(a["dependents"] for a in old)
     old_rows = [
-        f"| [{cell(a['name'])}](actions/{a['slug']}.md) | {short_number(a['dependents'])} | `{a['runtime']}` "
+        f"| {n} | [{cell(a['name'])}](actions/{a['slug']}.md) | {short_number(a['dependents'])}{usage_bar(a['dependents'], old[0]['dependents'])} | `{a['runtime']}` "
         f"| {a['pushed'].strftime('%Y-%m-%d') if a['pushed'] else ''} "
         f"| {'archived' if a['archived'] else ''} |"
-        for a in old
+        for n, a in enumerate(old, 1)
     ]
     write(
         "old-node.md",
@@ -524,10 +574,10 @@ def main() -> None:
                 "Most of them keep working, but nobody has checked them on Node 24, and many have not had a commit in years. "
                 "If one of them breaks your workflow, its page lists maintained alternatives.",
                 "",
-                "| Action | Used by | Declares | Last commit | |",
-                "| --- | --- | --- | --- | --- |",
+                "| # | Action | Used by | Declares | Last commit | |",
+                "| --- | --- | --- | --- | --- | --- |",
                 *old_rows,
-                "{.striped .compact}",
+                "{.compact .lb-ranked}",
                 "",
                 f"The runtime comes from the `action.yml` on the default branch ([metadata syntax]({METADATA_URL})). "
                 "A repository that pins an old tag may run older code than this.",
@@ -537,11 +587,12 @@ def main() -> None:
     )
 
     arch_rows = [
-        f"| [{cell(a['name'])}](actions/{a['slug']}.md) | {categories[a['category']]['title']} "
-        f"| {short_number(a['dependents'])} | {a['pushed']:%Y-%m-%d} |"
+        f"| {n} | [{cell(a['name'])}](actions/{a['slug']}.md) | {categories[a['category']]['title']} "
+        f"| {short_number(a['dependents'])}{usage_bar(a['dependents'], archived[0]['dependents'])} "
+        f"| {a['pushed']:%Y-%m-%d} |"
         if a["pushed"]
-        else f"| [{cell(a['name'])}](actions/{a['slug']}.md) | {categories[a['category']]['title']} | {short_number(a['dependents'])} | |"
-        for a in archived
+        else f"| {n} | [{cell(a['name'])}](actions/{a['slug']}.md) | {categories[a['category']]['title']} | {short_number(a['dependents'])} | |"
+        for n, a in enumerate(archived, 1)
     ]
     write(
         "archived.md",
@@ -556,122 +607,99 @@ def main() -> None:
                 f"The repositories of these {len(archived)} actions are archived: read-only, with no more fixes. "
                 f"Together they are still used by {sum(a['dependents'] for a in archived):,} public repositories.",
                 "",
-                "| Action | Category | Used by | Last commit |",
-                "| --- | --- | --- | --- |",
+                "| # | Action | Category | Used by | Last commit |",
+                "| --- | --- | --- | --- | --- |",
                 *arch_rows,
-                "{.striped .compact}",
+                "{.compact .lb-ranked}",
                 "",
             ]
         ),
     )
 
-    cards = []
-    for key, c in categories.items():
-        items = by_category[key]
-        if items:
-            cards.append(f"- :lucide-{c.get('icon', 'package')}: [{c['title']}](categories/{key}.md)\n  {len(items)} actions")
-
-    top = actions[:15]
-    top_rows = [
-        f"| {n} | [{cell(a['name'])}](actions/{a['slug']}.md) | {categories[a['category']]['title']} | "
-        f"{short_number(a['dependents'])} | {a['runtime']} |"
-        for n, a in enumerate(top, 1)
-    ]
-    board = [f"{'#':>2}  {'Action':<30}{'Used by':>8}"]
-    for n, a in enumerate(actions[:8], 1):
-        name = a["name"] if len(a["name"]) <= 29 else a["name"][:28] + "…"
-        board.append(f"{n:>2}  {name:<30}{short_number(a['dependents']):>8}")
-
-    worst = [a for a in old if not a["archived"]][:8]
-    worst_rows = [
-        f"| [{cell(a['name'])}](actions/{a['slug']}.md) | {short_number(a['dependents'])} | `{a['runtime']}` |"
-        for a in worst
-    ]
-
+    top = actions[:12]
+    worst = [a for a in old if not a["archived"]][:5]
+    used = {key: sum(a["dependents"] for a in items) for key, items in by_category.items()}
+    biggest = max(used.values())
     front_matter = {
-        "template": "landing.html",
+        "template": "home.html",
         "title": "GitHub Actions Catalog",
         "description": f"{total} GitHub Actions ranked by how many repositories use them, "
         "with runtime and maintenance status. Updated every week.",
-        "hero": {
-            "eyebrow": f"Updated every week · data from {data_date}",
-            "title": "Find a GitHub Action<br>*that's still maintained*.",
-            "text": f"{total:,} actions ranked by real use, not stars. Each one is checked for an archived repository, "
-            "inactivity and a Node runtime that GitHub has already removed.",
-            "actions": [
-                {"text": "Browse categories", "link": "#categories", "icon": "layers", "primary": True},
-                {"text": "Still on Node 20", "link": "old-node.md", "icon": "triangle-alert"},
+        "home": {
+            "eyebrow": f"Updated weekly · data from {data_date}",
+            "title": "The GitHub Actions",
+            "accent": "the world actually runs.",
+            "text": f"{total:,} actions ranked by how many public repositories use them, not by stars. Each one is "
+            "checked every week for an archived repository, inactivity and a Node runtime GitHub has already removed.",
+            "search": f"Search {total:,} actions…",
+            "stats": [
+                {"value": f"{total:,}", "label": "actions ranked", "link": "all.md"},
+                {"value": short_number(sum(a["dependents"] for a in actions)), "label": "workflow uses counted"},
+                {"value": f"{len(old):,}", "label": "still on Node 20 or older", "tone": "warn", "link": "old-node.md"},
+                {"value": f"{len(archived):,}", "label": "archived, still in use", "tone": "bad", "link": "archived.md"},
             ],
-            "code": {"title": "Most used actions", "lang": "text", "content": "\n".join(board)},
-        },
-        "sections": [
-            {
-                "type": "stats",
-                "items": [
-                    {"value": f"{total:,}", "label": "actions"},
-                    {"value": f"{len(ok):,}", "label": "maintained"},
-                    {"value": f"{len(old):,}", "label": "still on Node 20 or older"},
-                    {"value": f"{len(archived):,}", "label": "archived, still in use"},
-                ],
-            },
-            {
-                "type": "markdown",
-                "id": "categories",
-                "class": "catalog-wide",
-                "title": "Browse by category",
-                "text": f"{len(cards)} categories, from setup and testing to releases and security.",
-                "markdown": "\n".join([*cards, '{.cards cols="3"}']),
-            },
-            {
-                "type": "markdown",
-                "class": "catalog-wide catalog-top",
-                "title": "Most used",
+            "board": {
+                "title": "Most used this week",
                 "text": "Public repositories whose workflows use the action.",
-                "markdown": "\n".join(
-                    ["| # | Action | Category | Used by | Runtime |", "| --- | --- | --- | --- | --- |", *top_rows, "{.striped}"]
-                ),
-                "actions": [{"text": "All actions", "link": "all.md", "icon": "table", "primary": True}],
+                "unit": "repos use it",
+                "link": "all.md",
+                "more": f"See all {total:,} actions",
+                "items": [home_row(n, a, categories, top[0]["dependents"]) for n, a in enumerate(top, 1)],
             },
-            {
-                "type": "markdown",
-                "class": "catalog-wide",
-                "title": "Still on Node 20",
-                "text": f"GitHub removed Node 20 from its runners on 2026-09-23. {len(old):,} actions in the catalog "
-                f"still declare it or an older Node, and {sum(a['dependents'] for a in old):,} repositories use them. "
-                "The most used ones that are not archived:",
-                "markdown": "\n".join(["| Action | Used by | Declares |", "| --- | --- | --- |", *worst_rows, "{.striped}"]),
-                "actions": [
-                    {"text": "All on old Node", "link": "old-node.md", "icon": "triangle-alert", "primary": True},
-                    {"text": "Archived, still in use", "link": "archived.md", "icon": "archive"},
-                ],
-            },
-            {
-                "type": "features",
-                "tone": "soft",
-                "title": "How the catalog works",
-                "columns": 3,
+            "categories": {
+                "title": "Browse by category",
+                "text": f"{sum(1 for items in by_category.values() if items)} categories, the bar shows how much each one is used.",
                 "items": [
                     {
-                        "icon": "chart-column",
+                        "title": c["title"],
+                        "link": f"categories/{key}.md",
+                        "count": len(by_category[key]),
+                        "noun": "actions",
+                        "bar": round(100 * used[key] / biggest, 1),
+                    }
+                    for key, c in sorted(categories.items(), key=lambda kc: -used[kc[0]])
+                    if by_category[key]
+                ],
+            },
+            "alert": {
+                "value": f"{len(old):,}",
+                "title": "Still on Node 20",
+                "text": f"actions still declare a Node runtime that GitHub [removed]({NODE20_URL}) from its runners on "
+                f"2026-09-23. {sum(a['dependents'] for a in old):,} repositories use them. The most used ones:",
+                "link": "old-node.md",
+                "more": "All actions on old Node",
+                "items": [
+                    {
+                        "name": a["name"],
+                        "link": f"actions/{a['slug']}.md",
+                        "avatar": avatar_url(a["name"]),
+                        "tag": a["runtime"],
+                        "value": short_number(a["dependents"]),
+                    }
+                    for a in worst
+                ],
+            },
+            "notes": {
+                "title": "How the catalog works",
+                "items": [
+                    {
                         "title": "Ranked by real use",
                         "text": "How many public repositories use each action in their workflows, from "
                         f"[ecosyste.ms]({ECOSYSTEMS_URL}). Actions used by fewer than about 100 are left out.",
                     },
                     {
-                        "icon": "heart-pulse",
                         "title": "Checked for upkeep",
                         "text": "Maintained means: the repository is not archived, had a commit in the last year, "
                         "and its `action.yml` declares a Node runtime GitHub still runs.",
                     },
                     {
-                        "icon": "pencil",
                         "title": "Fix a category",
                         "text": f"Categories come from keywords. Pin an action to the right one in "
                         f"[catalog.yaml]({REPO}/blob/main/catalog.yaml), or [open an issue]({REPO}/issues/new).",
                     },
                 ],
             },
-        ],
+        },
     }
     body = [
         "GitHub Actions ranked by how many repositories use them, with their runtime and maintenance status. "

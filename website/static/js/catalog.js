@@ -16,7 +16,7 @@
     ok: bar.querySelector('[name="ok"]'),
   };
   rows.forEach(function (row) {
-    row._text = row.cells[0].textContent.toLowerCase();
+    row._text = row.cells[1].textContent.toLowerCase();
   });
 
   function value(field) {

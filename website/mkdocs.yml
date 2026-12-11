@@ -12,10 +12,12 @@ copyright: Not affiliated with GitHub · Usage data from ecosyste.ms · CC-BY-SA
 
 theme:
   name: sumi
+  custom_dir: overrides
+  palette: dark
   logo: img/logo-mark.svg
   logo_dark: img/logo-mark-dark.svg
   favicon: img/favicon.svg
-  accent: "#0f766e"
+  accent: "#2dd4bf"
   footer_links:
     - title: Catalog
       links:
@@ -55,6 +57,7 @@ not_in_nav: |
   /actions/
 
 extra_css:
+  - css/leaderboard.css
   - css/extra.css
 
 extra_javascript:
