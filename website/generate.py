@@ -7,7 +7,8 @@ into ``website/docs/``, next to the files from ``website/static/``:
 - ``actions/<owner>/<repo>.md``: one page per action, with a usage snippet;
 - ``categories/<key>.md``: one table per category;
 - ``all.md``: every action in one table, with filters (``static/js/catalog.js``);
-- ``badge/<owner>/<repo>.svg`` and ``.json``: rank badges for READMEs;
+- ``badge/<owner>/<repo>.svg`` and ``.json``: rank badges for READMEs (also
+  ``.overall.svg`` and ``.category.svg`` for one fixed rank);
 - ``old-node.md`` and ``archived.md``: widely used actions that need attention;
 - the home page.
 
@@ -180,45 +181,73 @@ def badge_svg(label: str, message: str, color: str = "#" + BADGE_COLOR) -> str:
     )
 
 
-def badge_message(a: dict, categories: dict) -> str:
+# The default badge shows the overall rank when it is in the top OVERALL_BADGE_TOP,
+# and the rank in the category otherwise. Both kinds are also served on their own.
+OVERALL_BADGE_TOP = 100
+BADGE_KINDS = {"": "default", ".overall": "overall rank", ".category": "category rank"}
+
+
+def badge_message(a: dict, categories: dict, kind: str = "") -> str:
     c = categories[a["category"]]
+    if kind == ".overall" or (not kind and a["rank"] <= OVERALL_BADGE_TOP):
+        return f"#{a['rank']} overall"
     return f"#{a['category_rank']} in {c.get('short', c['title'])}"
 
 
-def badge_section(a: dict, categories: dict, up: str) -> list[str]:
-    image = f"{SITE_URL}badge/{a['slug']}.svg"
+def badge_snippets(a: dict, categories: dict, kind: str) -> tuple[str, str, str]:
+    image = f"{SITE_URL}badge/{a['slug']}{kind}.svg"
     page = f"{SITE_URL}actions/{a['slug']}/"
-    alt = f"{BADGE_LABEL} {badge_message(a, categories)}"
-    return [
+    alt = f"{BADGE_LABEL} {badge_message(a, categories, kind)}"
+    return alt, f"[![{alt}]({image})]({page})", f'<a href="{page}"><img src="{image}" alt="{html.escape(alt)}"></a>'
+
+
+def badge_section(a: dict, categories: dict, up: str) -> list[str]:
+    alt, markdown, html_snippet = badge_snippets(a, categories, "")
+    lines = [
         "## Badge",
         "",
-        f"Show where {a['name']} ranks in the catalog. The badge updates every week.",
+        f"Show where {a['name']} ranks in the catalog. The badge updates every week. It shows the overall rank "
+        f"when the action is in the top {OVERALL_BADGE_TOP}, and the rank in its category otherwise.",
         "",
         f'<p class="catalog-badge"><img src="{up}badge/{a["slug"]}.svg" alt="{html.escape(alt)}"></p>',
         "",
         "Markdown:",
         "",
         "```markdown",
-        f"[![{alt}]({image})]({page})",
+        markdown,
         "```",
         "",
         "HTML:",
         "",
         "```html",
-        f'<a href="{page}"><img src="{image}" alt="{html.escape(alt)}"></a>',
+        html_snippet,
         "```",
         "",
+        "Or pick one rank to always show:",
+        "",
     ]
+    for kind in (".overall", ".category"):
+        alt, markdown, _ = badge_snippets(a, categories, kind)
+        lines += [
+            f'<p class="catalog-badge"><img src="{up}badge/{a["slug"]}{kind}.svg" alt="{html.escape(alt)}"></p>',
+            "",
+            "```markdown",
+            markdown,
+            "```",
+            "",
+        ]
+    return lines
 
 
 def write_badges(actions: list[dict], categories: dict) -> None:
     for a in actions:
-        message = badge_message(a, categories)
-        write(f"badge/{a['slug']}.svg", badge_svg(BADGE_LABEL, message))
-        write(
-            f"badge/{a['slug']}.json",
-            json.dumps({"schemaVersion": 1, "label": BADGE_LABEL, "message": message, "color": BADGE_COLOR}) + "\n",
-        )
+        for kind in BADGE_KINDS:
+            message = badge_message(a, categories, kind)
+            write(f"badge/{a['slug']}{kind}.svg", badge_svg(BADGE_LABEL, message))
+            write(
+                f"badge/{a['slug']}{kind}.json",
+                json.dumps({"schemaVersion": 1, "label": BADGE_LABEL, "message": message, "color": BADGE_COLOR}) + "\n",
+            )
 
 
 def ref(a: dict) -> str:
