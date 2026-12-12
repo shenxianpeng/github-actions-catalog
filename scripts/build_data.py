@@ -1,6 +1,7 @@
 """Turn the pages fetched by fetch.py into this week's history CSV.
 
-Reads data/raw/page-*.json and catalog.yaml, and writes
+Reads data/raw/*.json, data/used_by.json (GitHub's "Used by" counts, from
+used_by.py) and catalog.yaml, and writes
 history/<date>_actions.csv: one row per action, with its category, usage,
 runtime and maintenance data. The website generator reads the newest CSV.
 """
@@ -18,7 +19,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = [
-    "name", "title", "description", "category", "dependents", "stars", "forks",
+    "name", "title", "description", "category", "dependents", "used_by_source", "ecosystems_dependents",
+    "stars", "forks",
     "runtime", "archived", "pushed_at", "release", "release_date", "first_release",
     "license", "default_branch", "scorecard", "advisories", "topics", "inputs", "required_inputs",
 ]
@@ -67,8 +69,20 @@ def main() -> None:
     ignore = set(config.get("ignore") or [])
     items = []
     seen = set()
-    for path in sorted((ROOT / "data" / "raw").glob("page-*.json")):
+    used_path = ROOT / "data" / "used_by.json"
+    used_by = json.loads(used_path.read_text()) if used_path.exists() else {}
+    minimum = config.get("min_used_by", 0)
+    for path in sorted((ROOT / "data" / "raw").glob("*.json")):
         for item in json.loads(path.read_text()):
+            if not isinstance(item, dict) or "name" not in item:
+                continue
+            github = (used_by.get(item["name"]) or {}).get("count")
+            item["_ecosystems"] = item.get("dependent_repos_count") or 0
+            item["_source"] = "github" if github is not None else "ecosyste.ms"
+            # GitHub's count is the better one; if it can't be read, keep ecosyste.ms's.
+            item["dependent_repos_count"] = max(github or 0, item["_ecosystems"]) if github is not None else item["_ecosystems"]
+            if item["dependent_repos_count"] < minimum:
+                continue
             # ecosyste.ms lists some actions twice, in different letter case.
             key = item["name"].lower()
             if key in seen or item["name"] in ignore:
@@ -77,6 +91,7 @@ def main() -> None:
             items.append(item)
     if not items:
         sys.exit("No data in data/raw; run scripts/fetch.py first")
+    items.sort(key=lambda i: -i["dependent_repos_count"])
 
     date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     out = ROOT / "history" / f"{date}_actions.csv"
@@ -100,6 +115,8 @@ def main() -> None:
                     "description": item.get("description") or meta.get("description") or repo.get("description") or "",
                     "category": categorize(item, config["categories"], config.get("overrides") or {}),
                     "dependents": item.get("dependent_repos_count") or 0,
+                    "used_by_source": item["_source"],
+                    "ecosystems_dependents": item["_ecosystems"],
                     "stars": repo.get("stargazers_count") or 0,
                     "forks": repo.get("forks_count") or 0,
                     "runtime": str(runs.get("using") or "").lower(),

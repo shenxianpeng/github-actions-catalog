@@ -1,3 +1,12 @@
+# Actions used by at least this many public repositories, by GitHub's "Used
+# by" count (ecosyste.ms's count where GitHub's can't be read).
+min_used_by: 100
+
+# Actions to list even if ecosyste.ms undercounts them, e.g. ones a maintainer
+# asked to add. They still need min_used_by users on GitHub.
+include:
+  - commit-check/commit-check-action
+
 # Categories, in the order the site shows them. An action goes into the first
 # category whose words match its name, description or topics (see
 # scripts/build_data.py). `overrides` pins an action to a category by name;
