@@ -27,8 +27,12 @@ FIELDS = [
 
 
 def words_match(text: str, words: list[str]) -> bool:
-    """A word matches at the start of a word in text: "lint" matches "linter", not "flint"."""
-    return any(re.search(r"(?<![a-z0-9])" + re.escape(w.strip().lower()), text) for w in words)
+    """A word matches at the start of a word in text: "lint" matches "linter", not "flint".
+    A word written with a trailing space must match whole: " ai " matches "ai", not "aide"."""
+    return any(
+        re.search(r"(?<![a-z0-9])" + re.escape(w.strip().lower()) + (r"(?![a-z0-9])" if w.endswith(" ") else ""), text)
+        for w in words
+    )
 
 
 def categorize(item: dict, categories: list[dict], overrides: dict) -> str:

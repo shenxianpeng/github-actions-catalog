@@ -22,7 +22,7 @@ categories:
   title: AI & LLMs
   short: AI  # for badges
   icon: sparkles
-  words: [" ai ", " ai-", "ai ", llm, gpt, openai, claude, anthropic, copilot, gemini, chatgpt]
+  words: [" ai ", llm, gpt, openai, claude, anthropic, copilot, gemini, chatgpt]
 - key: security
   title: Security & supply chain
   short: Security  # for badges
@@ -93,6 +93,9 @@ categories:
 old_node: [node12, node16, node20]
 
 overrides:
+  commit-check/commit-check-action: lint
+  cognitedata/inso-bootstrap-cli: cloud
+  cognitedata/inso-extpipes-cli: cloud
   actions/checkout: git
   google-github-actions/auth: cloud
   actions/deploy-pages: docs
