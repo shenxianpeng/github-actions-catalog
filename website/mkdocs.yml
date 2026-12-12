@@ -8,7 +8,7 @@ site_url: https://shenxianpeng.dev/github-actions-catalog/
 repo_url: https://github.com/shenxianpeng/github-actions-catalog
 repo_name: shenxianpeng/github-actions-catalog
 edit_uri: ""
-copyright: Not affiliated with GitHub · Usage data from ecosyste.ms · CC-BY-SA-4.0
+copyright: Not affiliated with GitHub · Data from GitHub and ecosyste.ms · CC-BY-SA-4.0
 
 theme:
   name: sumi

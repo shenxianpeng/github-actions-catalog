@@ -7,7 +7,7 @@ maintenance status. Updated every week.
 
 [awesome-actions](https://github.com/sdras/awesome-actions) stopped in 2024, and
 the Marketplace sorts by stars without showing whether an action is still
-maintained. This catalog ranks about 1,700 actions by real use and marks the
+maintained. This catalog ranks about 2,500 actions by real use and marks the
 ones that need attention:
 
 - **Still on Node 20 or older**: GitHub
@@ -21,22 +21,27 @@ ones that need attention:
 
 | Step | File | What it does |
 | --- | --- | --- |
-| Fetch | [scripts/fetch.py](scripts/fetch.py) | Downloads every action used by about 100+ public repositories from the [ecosyste.ms](https://packages.ecosyste.ms/registries/github%20actions/packages) API, with its `action.yml` metadata and repository data. |
+| Fetch | [scripts/fetch.py](scripts/fetch.py) | Downloads every action that the [ecosyste.ms](https://packages.ecosyste.ms/registries/github%20actions/packages) API counts 30+ users for, plus the `include` list in `catalog.yaml`, with its `action.yml` metadata and repository data. |
+| Used by | [scripts/used_by.py](scripts/used_by.py) | Reads each action's "Used by" count from its dependents page on GitHub. |
 | Build | [scripts/build_data.py](scripts/build_data.py) | Sorts each action into a category and writes `history/<date>_actions.csv`. |
 | Site | [website/generate.py](website/generate.py) | Writes one page per action, a page per category and the overview pages, built with [MkDocs NG](https://mkdocs-ng.org/) and [Sumi](https://sumi.mkdocs-ng.org/). |
 
 The [update](.github/workflows/update.yml) workflow runs every Friday and the
 [website](.github/workflows/website.yml) workflow publishes the result.
 
-Usage counts come from ecosyste.ms and only cover public repositories it has
-indexed, so they are lower than GitHub's own "Used by" numbers. Use them to
-compare actions, not as absolute counts.
+Usage is GitHub's "Used by" count, which ecosyste.ms undercounts (it only
+sees the repositories it has indexed). Where GitHub's page can't be read, the
+ecosyste.ms count is kept, and the action page says so. Actions with fewer
+than 100 users (`min_used_by`) are left out. Template repositories copy their
+workflows into every repository made from them, so actions used in popular
+templates rank high.
 
 ## Build locally
 
 ```sh
 pip install -r website/requirements.txt
-python scripts/fetch.py          # about 17 API pages, cached in data/raw/
+python scripts/fetch.py          # about 28 API pages, cached in data/raw/
+python scripts/used_by.py        # one GitHub page per action, about an hour
 python scripts/build_data.py
 python website/generate.py && mkdocs serve -f website/mkdocs.yml
 ```

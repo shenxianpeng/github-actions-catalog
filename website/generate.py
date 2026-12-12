@@ -112,6 +112,7 @@ def load():
                 "description": text(row["description"]),
                 "category": row["category"] if row["category"] in categories else list(categories)[-1],
                 "dependents": int(row["dependents"] or 0),
+                "source": row.get("used_by_source") or "ecosyste.ms",
                 "stars": int(row["stars"] or 0),
                 "forks": int(row["forks"] or 0),
                 "runtime": row["runtime"],
@@ -330,7 +331,12 @@ def action_page(a: dict, categories: dict, alternatives: list[dict], data_date: 
         "",
     ]
 
-    facts = [("Used by", f"{a['dependents']:,} public repositories")]
+    used = f"{a['dependents']:,} public repositories"
+    if a["source"] == "github":
+        used += f" ([GitHub]({a['url'].split('/tree/')[0]}/network/dependents))"
+    else:
+        used += f" ([ecosyste.ms]({ECOSYSTEMS_URL}); GitHub's count couldn't be read)"
+    facts = [("Used by", used)]
     if a["stars"]:
         facts.append(("GitHub stars", f"{a['stars']:,}"))
     runtime = f"`{a['runtime']}`" if a["runtime"] else "unknown"
@@ -354,8 +360,8 @@ def action_page(a: dict, categories: dict, alternatives: list[dict], data_date: 
     page += [
         "{.catalog-facts}",
         "",
-        f"Data from {data_date}, refreshed every week. Usage counts public repositories whose workflows "
-        f"use the action, from [ecosyste.ms]({ECOSYSTEMS_URL}); GitHub's own numbers are higher.",
+        f"Data from {data_date}, refreshed every week. Usage is GitHub's \"Used by\" count: public repositories "
+        "whose workflows use the action.",
         "",
     ]
 
@@ -663,8 +669,8 @@ def main() -> None:
         "",
         "## How the list is made",
         "",
-        f"Usage is the number of public repositories whose workflows use the action, from [ecosyste.ms]({ECOSYSTEMS_URL}). "
-        "Actions used by fewer than about 100 are left out. An action is *maintained* when its repository is not archived, "
+        "Usage is GitHub's \"Used by\" count: the public repositories whose workflows use the action. "
+        f"Candidates come from [ecosyste.ms]({ECOSYSTEMS_URL}), and actions used by fewer than 100 repositories are left out. An action is *maintained* when its repository is not archived, "
         "had a commit in the last year, and its `action.yml` declares a Node runtime GitHub still runs. "
         f"The data is a [CSV file]({REPO}/tree/main/history) per week, and the code is on [GitHub]({REPO}).",
         "",
